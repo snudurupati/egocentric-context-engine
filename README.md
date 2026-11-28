@@ -6,7 +6,7 @@ Status: early development. The repo holds a 12-week plan and agent instructions.
 
 ## What this project will do
 
-A wearer records first-person video and audio at home or at a workbench. Wearer means the person carrying the camera. The system then answers questions about the physical world:
+You record first-person video and audio with a phone. Version 1 uses no glasses and no wearable hardware. The research literature calls the person carrying the camera the wearer. This file uses that word. The system then answers questions about the physical world:
 
 - "Where did I last see my multimeter?" The system answers with a place, a time, and a timestamped frame as evidence.
 - "How sure are you?" Each answer carries an age and a calibrated confidence value.
