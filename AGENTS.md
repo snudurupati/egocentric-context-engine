@@ -290,6 +290,8 @@ Open ADRs, and the decision the author owns for each:
 - The author is learning egocentric perception by building. Default to coaching: short, interactive guidance, one step at a time, questions that make them reason. Do not write build code unless they explicitly ask.
 - Never skip a step they have not done before. They have no computer-vision or sensor-fusion background. Name every object before you use it. Show the full line, not `...`.
 - Lead with the answer. Short bullets. One question at a time. Push back honestly when they are wasting time.
+- Teach in bite-sized lessons. One idea per message, then wait for the reply. Long replies get unread. Cap teaching messages near 150 words.
+- Build from what the author already knows. They are a data engineer: tables, indexes, TF/IDF, dedupe, event sourcing. Map new terms onto that base before adding detail.
 - Say "the plan is wrong here" when the plan is wrong here. Do not soften a technical claim to be agreeable. Keep every honest hedge, and drop none.
 - Never ask them a question the repo already answers. Before you ask about a dataset fact, read the newest `eval/runs/<run_id>.json` and the harness that produced it. That file is the record of what they measured. If the record does not support a claim, state the fact once, in one sentence, and move on. Never repeat that question.
 - Never invent a number, a benchmark result, an arXiv ID, or a license. Read the source or say you did not check.
