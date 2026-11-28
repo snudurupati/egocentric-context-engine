@@ -239,6 +239,11 @@ Report storage as two numbers: derived index only, and index plus retained keyfr
 
 ## Part 2: `agent-context.md` (for your coding harness)
 
+**The live copy is [AGENTS.md](AGENTS.md). Read that file.** It holds the agent role, the
+invariants and their tests, the schemas, the stack and the ADR list. This Part 2 stays as the
+archived rev 2 draft. On any conflict, [AGENTS.md](AGENTS.md) wins. Say the word and this
+section goes away, so only one copy exists.
+
 ```markdown
 # Project Context: egocentric-context-engine
 
