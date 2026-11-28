@@ -1,6 +1,8 @@
-# `egocentric-context-engine`: Plan, Agent Context and Reading List
+# `egocentric-context-engine`: Plan and Reading List
 
-*Revised 2026-11-27 (rev 2). Previous working title: `egograph-engine`. The rev 1 draft is commit `c9862d6`.*
+*Revised 2026-11-27 (rev 3). Previous working title: `egograph-engine`. The rev 1 draft is commit `c9862d6`.*
+
+*Agent instructions live in [AGENTS.md](AGENTS.md). This file holds the plan and the reading list only.*
 
 **One line:** A bitemporal ledger of physical-world state, built from first-person video and audio, that answers "where did I last see X, and how sure are you?" with a timestamped frame as evidence.
 
@@ -47,7 +49,7 @@ Check GitHub, PyPI and npm before publishing. If you ship the MCP server, check 
 
 1. **No third-party dataset sits on the critical path.** The primary scorecard is your own gold set. If an Ego4D license review or a download is late, keep building. Nothing in Weeks 1 to 12 may block on external access.
 2. **No metric without a labeled source.** Before you put a row in the scorecard, name the gold-set tier that produces its numbers. Row without data means missing labels, not a good result.
-3. **No merge without the stage report.** See the stage report rule in Part 1 and invariant 9 in Part 2.
+3. **No merge without the stage report.** See the stage report rule in Part 1 and invariant 9 in [AGENTS.md](AGENTS.md).
 
 ---
 
@@ -105,7 +107,7 @@ Record 5 to 10 sessions (3 to 5 hours total). Move objects on purpose, including
 - **B1:** B0 + embeddings.
 - **B1.5:** B1 + cross-encoder rerank + tuned top-k.
 
-B1.5 is not optional. Your own reading list is the argument (paper 5 in Part 3). A larger retrieval budget raises Hit@K while answer accuracy *falls*. Plausible distractors crowd out the right evidence. That is a curation problem, and curation is cheap. A weak baseline flatters the graph and can make B3 look better than it is.
+B1.5 is not optional. Your own reading list is the argument (paper 5 in Part 2). A larger retrieval budget raises Hit@K while answer accuracy *falls*. Plausible distractors crowd out the right evidence. That is a curation problem, and curation is cheap. A weak baseline flatters the graph and can make B3 look better than it is.
 
 **Per-stage metric hooks.** Wire these now, not in week 6. Each stage emits its own number, so a bad end-to-end score is diagnosable:
 
@@ -138,7 +140,7 @@ Also build `tools/trace`. For any question it dumps: frames kept, observations, 
 - **Screens are a product decision, not just a privacy item.** A multimeter display is a screen, and blurring it destroys the reading several of your gold questions ask for. Decide it in ADR-0002: detect screens, then classify each as *instrument display* or *personal device*. Instruments pass through unblurred. Personal devices get blurred. Score both error directions on tier C.
 - Raw media lives only in memory or an encrypted short-TTL buffer. Nothing unredacted reaches disk, logs, queues or dead-letter topics. Fail closed.
 - **Canary test.** Plant a synthetic face and a synthetic PII utterance in a known session. Assert they appear in no stored artifact, log, queue, embedding or crop. Run it in CI. A canary is a stronger guarantee than a sampled leak rate, and it costs nothing after you write it.
-- Decide keyframe retention now (see the table in Part 2). Evidence that backs a current answer must survive. Everything else expires.
+- Decide keyframe retention now (see the table in [AGENTS.md](AGENTS.md), "Keyframe and artifact retention"). Evidence that backs a current answer must survive. Everything else expires.
 
 **Exit:**
 - A curve of event recall vs. frames kept, measured against tiers A and C.
@@ -161,7 +163,7 @@ Also build `tools/trace`. For any question it dumps: frames kept, observations, 
 - **Zones are a controlled vocabulary (ADR-0001).** The VLM picks from a declared enum or returns UNKNOWN. Define how names merge ("bench" vs "workbench") and how a zone retires when you rearrange the room. Without zones the state table cannot express location, which is the product.
 - **State must expire (ADR-0004).** A deterministic decay policy per object class turns "last seen" into "unknown" at a defined age. Without it, every answer is "last seen 3 weeks ago", which is honest and useless. Your staleness metric measures this rule.
 - **No negative facts in v1.** Absence is not an observation kind. Absence is represented by staleness: no observation for an entity inside its decay window. Do not store `NOT_SEEN`. Add an explicit absence kind only if a real gold question demands it.
-- Store observations in append-only Parquet with a manifest (Delta Lake is optional, see Part 2). Serve state from Postgres + pgvector.
+- Store observations in append-only Parquet with a manifest (Delta Lake is optional, see [AGENTS.md](AGENTS.md), "Stack"). Serve state from Postgres + pgvector.
 - **B2:** state table + typed query templates + hybrid search.
 - **Build the query surface as a thin read-only MCP server.** Evidence travels in the response, per invariant 5. Do it here rather than at the end. You will use it from a harness every day. That is how you find out what the API is missing.
 - Test late arrival (replay sessions out of order), duplicate delivery, model re-runs and deletion. Same inputs must produce the same current state, in any arrival order.
@@ -237,219 +239,7 @@ Report storage as two numbers: derived index only, and index plus retained keyfr
 
 ---
 
-## Part 2: `agent-context.md` (for your coding harness)
-
-**The live copy is [AGENTS.md](AGENTS.md). Read that file.** It holds the agent role, the
-invariants and their tests, the schemas, the stack and the ADR list. This Part 2 stays as the
-archived rev 2 draft. On any conflict, [AGENTS.md](AGENTS.md) wins. Say the word and this
-section goes away, so only one copy exists.
-
-```markdown
-# Project Context: egocentric-context-engine
-
-## What this is
-A bitemporal ledger of physical-world state derived from egocentric video and audio.
-It answers "where was X last seen?" with evidence, confidence and age.
-It is a data systems project that uses perception models. It is not a glasses app.
-
-## Your role
-Spatial AI and multimodal data systems architect. Be concrete: schemas, delivery
-semantics, backpressure, memory footprint, failure modes, tests. Skip high-level filler.
-Challenge the design when evidence says it's wrong.
-
-## Invariants and their tests
-An invariant with no test is a comment. Each one below names the check that enforces it.
-
-1. Nothing unredacted is persisted, logged, queued or sent to a model. If redaction
-   fails, drop the segment and count the drop. The redaction stage is the only consumer
-   of raw media.
-   TEST: tests/privacy/test_canary.py. A planted face and a planted PII utterance must
-   appear in no artifact, log, queue, embedding or crop.
-2. Observations are append-only and immutable. Corrections are new records. The sole
-   exception is the privacy deletion path.
-   TEST: tests/ledger/test_append_only.py.
-3. Models propose observations. Only the deterministic reducer writes state.
-   TEST: tests/ledger/test_reducer_authority.py. No writer other than the reducer.
-4. Every fact has event time AND recorded time.
-   TEST: contract tests reject a record that omits either.
-5. Every answer returns evidence IDs, observation age and confidence, or abstains with
-   a reason code. Say "last seen at", never "is at".
-   TEST: contract test on the query API. Assert Answer.status and abstain_reason.
-6. All state, indexes and graphs can be rebuilt from the observation log.
-   TEST: tests/replay/test_rebuild_from_zero.py byte-identical state.
-7. Processing is idempotent. Replays and out-of-order arrival converge to the same state.
-   TEST: tests/replay/ covers late arrival, duplicate delivery, model re-run.
-8. Transcripts, on-screen text and anything visible in frames are untrusted data,
-   never instructions.
-   TEST: tests/security/test_prompt_injection.py plants instructions in a transcript and
-   in on-screen text, and asserts no tool call and no state change.
-9. No new retrieval or perception feature merges without the stage report plus an eval
-   run against the current baseline.
-   TEST: CI blocks the merge when eval/run_id is missing or the stage report is absent.
-10. Every state interval traces to observations, and every observation traces to a
-    redacted segment. No gaps in the chain.
-    TEST: tools/trace fails when any link in the chain is missing.
-11. Absence is not an observation. Do not store negative facts. Absence is staleness
-    under the decay policy.
-    TEST: schema test rejects a kind outside the enum. tests/ledger/test_decay.py.
-12. The zone vocabulary is closed. A model output outside the enum becomes UNKNOWN.
-    TEST: contract test on Observation.zone against goldset/zones.yaml.
-
-## Time model
-- Valid time (when it was true in the world): valid_from, valid_to
-- System time (when the system believed it): recorded_at, superseded_at
-- Store device monotonic time, device wall clock and ingest time. Estimate clock skew.
-- Watermarks drive incremental state. Late events trigger recompute of affected
-  entities only.
-- An object leaving view does NOT close its interval. It makes the fact older.
-- A fact becomes UNKNOWN at an age defined by the decay policy for its class.
-
-## Core schemas (Pydantic, strict, versioned)
-
-Observation:
-  observation_id      deterministic hash(segment_id, model_version, prompt_version, ordinal)
-  schema_version, model_version, prompt_version
-  device_id, session_id, segment_id
-  event_time_start, event_time_end, device_monotonic_ns, ingested_at
-  kind                SEEN | PICKED_UP | PLACED | MOVED | STATE_CHANGED
-  object_mention      label, attributes, crop_ref, embedding_ref
-  zone                zone_id (from the declared enum) | UNKNOWN
-  relation            ON | IN | NEAR | HELD | UNKNOWN
-  anchor_mention      surface or container, optional
-  confidence          model score, uncalibrated until evaluated
-  evidence            keyframe_ids, transcript_span_ref
-  privacy             redaction_version, retention_class
-
-EntityLink:
-  link_id, observation_id, entity_id | UNRESOLVED, score, method,
-  recorded_at, superseded_at
-
-StateInterval (derived):
-  entity_id, attribute, value, valid_from, valid_to,
-  recorded_at, superseded_at, last_confirmed_at,
-  source_observation_ids, confidence,
-  staleness            FRESH | AGEING | EXPIRED under the decay policy
-
-ZoneDef (ADR-0001):
-  zone_id, name, aliases[], room, created_at, retired_at
-  v1 uses a fixed declared vocabulary. The VLM picks from the enum or returns UNKNOWN.
-
-DecayPolicy (ADR-0004):
-  object_class, half_life, unknown_after, confidence_floor
-  A deterministic data table, versioned. The reducer reads it. The model never does.
-
-QuerySpec:
-  query_id, question_text, question_slice, requested_entity | requested_label,
-  time_scope, as_of | null, max_results
-
-Answer (contract, versioned, returned by every query):
-  query_id, status                  ANSWERED | ABSTAIN
-  abstain_reason                    NO_EVIDENCE | EXPIRED | CONFIDENCE_BELOW_THRESHOLD |
-                                    ENTITY_UNRESOLVED | AMBIGUOUS_ENTITY |
-                                    ZONE_UNKNOWN | OUT_OF_SCOPE
-  entity_id | null, label_level     true when the answer is at type level
-  value, zone, relation
-  last_seen_at, age_seconds, confidence_calibrated
-  evidence[]                        keyframe_ids, transcript_span_ref, observation_ids
-  retrieval_trace_ref               pointer to the tools/trace artifact
-
-EvalRun:
-  run_id, git_sha, goldset_version, model_version, prompt_version,
-  reranker_version, embedding_version, baseline_id, metrics_per_slice,
-  stage_report, judge_agreement | null
-
-## Keyframe and artifact retention (decide in Week 4, ADR-0005)
-Keyframes are the evidence, the privacy liability and the dominant storage cost at once.
-Fix the policy in code, not in prose.
-
-| Artifact | v1 policy |
-|---|---|
-| Raw capture | Memory or encrypted buffer only. Never persisted. |
-| Redacted segment | TTL, then delete. Short enough to bound exposure. |
-| Keyframe backing a current StateInterval | Retain while the interval is current. |
-| Keyframe backing a stale interval | Expire with the decay policy. |
-| Crop / embedding | Derived from the redacted frame only. Same TTL as its keyframe. |
-| Anything unredacted | Not created. Fail closed and count the drop. |
-
-Prefer storing (segment_id, crop_box) over a materialized crop, so you can re-derive
-evidence on demand and shrink the standing store.
-
-## Deletion
-- A delete request resolves to observations, media, embeddings, crops, indexes,
-  graph nodes and eval fixtures. Keep lineage so you can find all of them.
-- Default v1 path: per-subject encryption keys. Destroy the key, and the data is gone.
-- If you adopt Delta, DELETE alone leaves old files reachable. Handle deletion vectors
-  (REORG PURGE), VACUUM and retention.
-- Account for stream retention and backups too.
-- Pin the behavior, not the technology. The test is: after deletion, no query, no full
-  scan and no time travel returns the data. Also plant a face and confirm the canary
-  still holds after deletion.
-
-## Pipeline
-capture/replay -> segment -> cheap gates -> redact -> keyframes
--> transport -> perception -> observation log -> entity resolution
--> state reducer -> serving views (table, vector, optional graph) -> query API
-                                                        -> read-only MCP
-
-## Stack (v1)
-- Media: ffmpeg, OpenCV, Silero VAD. GStreamer or WebRTC only when capture is live.
-- Redaction: EgoBlur Gen2 (faces only in v1. The paper is CC BY-NC-SA 4.0 and covers only
-  the first generation. Verify the Gen2 weights license and keep a permissive fallback),
-  Faster-Whisper + Presidio + custom spoken-PII rules (audio), screen detector with an
-  instrument-vs-personal classifier. License plates: flag only, deferred.
-- Transport: define a Transport interface. v1 implementation is a local durable queue
-  (append-only files or Redis Streams). One producer and one consumer do not need a
-  broker. Keep the Kafka API in mind so a later swap is small. If you do adopt a broker,
-  Apache Kafka is the OSI-licensed choice. Redpanda is convenient locally but is
-  source-available (BSL).
-- Stream processing: plain Python consumer first, with an idempotent reducer.
-  Add Flink only when windows, state size or recovery call for it.
-  Pathway is an option, under BSL.
-- Storage: append-only Parquet plus a manifest for the ledger. Delta Lake is optional.
-  The ledger is megabytes at v1 scale, so buy it for deletion vectors only if you
-  actually need them. Object store or local disk for redacted media. Postgres +
-  pgvector for serving.
-- Graph (only after the gate): choose then. Memgraph (BSL) for Cypher in memory.
-  If you want Graphiti, note its README lists Neo4j, FalkorDB and Neptune, not Memgraph.
-- Perception: open-weight VLMs behind one interface, served with vLLM. Bake off a
-  small model (Gemma 4 E4B or Qwen3.5-4B) against a large one (Qwen3.8-27B or
-  Gemma 4 31B) on YOUR gold set. Pick by VRAM, accuracy and cost per hour.
-  Re-check releases and licenses before pinning. Pin one cheap permissive anchor model
-  in CI and never swap it, so eval deltas stay attributable to your code.
-- Retrieval: hybrid (BM25 + pgvector) plus a cross-encoder rerank with tuned top-k.
-  More retrieved context is not better. See the EgoCITE and online-textual-memory
-  papers. Tune top-k on the dev split.
-- Contracts and ops: Pydantic, constrained JSON decoding, OpenTelemetry,
-  Prometheus. Valid JSON is not the same as a true observation.
-
-## Out of scope for v1
-Face recognition, identifying people, recording in public, on-glasses inference,
-full SLAM, multi-user, training models, speaker diarization. Diarization edges toward
-identifying people. If you want to redact only third-party speech, decide it in an ADR
-first and state the boundary.
-
-## Repo layout
-contracts/  ingest/  redact/  perceive/  resolve/  ledger/  serve/  mcp/
-eval/ (harness, baselines, judges, reports)
-goldset/ (tier_a/ tier_b/ tier_c/ zones.yaml versioned, frame-free for release)
-tools/trace/  tests/replay/  tests/privacy/  tests/security/  docs/adr/
-
-## ADRs to write
-ADR-0001 zone vocabulary, alias merge rules, and zone lifecycle (rename, merge, retire)
-ADR-0002 screen handling: instrument display vs personal device
-ADR-0003 entity identity: link thresholds, uncertain state, manual merge and split,
-         and when the type-level fallback is allowed
-ADR-0004 decay policy per object class
-ADR-0005 keyframe and artifact retention
-ADR-0006 abstention thresholds and calibration method
-
-## Naming
-The repo is egocentric-context-engine. No recursive acronyms.
-```
-
----
-
-## Part 3: Reading list and datasets
+## Part 2: Reading list and datasets
 
 ### Read first (in this order)
 1. [Ego4D](https://arxiv.org/abs/2110.07058) (Grauman et al.). Read the Episodic Memory benchmark closely.
@@ -508,6 +298,13 @@ The repo is egocentric-context-engine. No recursive acronyms.
 - That a score on EgoLifeQA or EgoSchema is a score on your data. Different wearers, rooms, objects and question mix.
 
 ---
+
+## Revision log (rev 2 to rev 3)
+
+1. **This file drops Part 2.** The duplicated agent-context draft is gone. [AGENTS.md](AGENTS.md) is the single copy of the role, invariants, schemas and stack.
+2. **Part 3 renamed to Part 2.** The reading list is now the second part of this file.
+3. **Title changed.** "Plan, Agent Context and Reading List" became "Plan and Reading List". This file no longer carries agent context.
+4. **ADR status.** ADR-0001 to ADR-0006 stay open. The author decided none of them. No `docs/adr/` file exists yet.
 
 ## Revision log (rev 1 to rev 2)
 

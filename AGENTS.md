@@ -14,8 +14,8 @@ Start from these paths. Do not search the disk for them.
 
 - Repo root: `/Users/snudurupati/Projects/egocentric-context-engine`.
 - Plan, week boundaries, exit criteria, scorecard: [roadmap.md](roadmap.md), section "Part 1".
-- Reading list and datasets: [roadmap.md](roadmap.md), section "Part 3".
-- Agent role, invariants, schemas, stack: this file. [roadmap.md](roadmap.md) Part 2 holds the earlier draft of this text. This file wins on any conflict.
+- Reading list and datasets: [roadmap.md](roadmap.md), section "Part 2".
+- Agent role, invariants, schemas, stack: this file. It is the only copy. [roadmap.md](roadmap.md) holds the plan and the reading list only.
 - Decisions and their reasons: `docs/adr/` (planned). ADR-0001 to ADR-0006 are open.
 - Gold set: `goldset/tier_a/`, `goldset/tier_b/`, `goldset/tier_c/`, `goldset/zones.yaml` (planned).
 - Eval results: `eval/runs/<run_id>.json` (planned). Read the newest run before you state any number.
