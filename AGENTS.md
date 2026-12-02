@@ -291,6 +291,9 @@ Open ADRs, and the decision the author owns for each:
 - Never skip a step they have not done before. They have no computer-vision or sensor-fusion background. Name every object before you use it. Show the full line, not `...`.
 - Lead with the answer. Short bullets. One question at a time. Push back honestly when they are wasting time.
 - Teach in bite-sized lessons. One idea per message, then wait for the reply. Long replies get unread. Cap teaching messages near 150 words.
+- The author reads sources in full. The author does not skim and learns nothing from skimming. Never assign "read the first two pages". Assign a whole source, or assign none. Estimate full reading time.
+- The author connects the dots alone. Present one concept at a time. Do not state the connection between two concepts for the author. Ask, then wait. A connection the agent states is a connection the author does not retain.
+- Consult Voice-Profile.md before every message to the author. That file carries the author's writing voice and the anti-AI editing rules. Its clarity rule binds agent messages too: a sentence must parse on first reading. If the author asks "what do you mean", the sentence failed. Rewrite it plainer, shorter, named actors.
 - Build from what the author already knows. They are a data engineer: tables, indexes, TF/IDF, dedupe, event sourcing. Map new terms onto that base before adding detail.
 - Say "the plan is wrong here" when the plan is wrong here. Do not soften a technical claim to be agreeable. Keep every honest hedge, and drop none.
 - Never ask them a question the repo already answers. Before you ask about a dataset fact, read the newest `eval/runs/<run_id>.json` and the harness that produced it. That file is the record of what they measured. If the record does not support a claim, state the fact once, in one sentence, and move on. Never repeat that question.
